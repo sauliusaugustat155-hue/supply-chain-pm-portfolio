@@ -44,11 +44,15 @@ flowchart LR
 
 ## 仓库内容导航
 
-### 1. AI × 仓储风控创新（核心案例 + 可交互原型）
+### 1. AI × 供应链独立 Agent 案例（含在线可交互原型）
 - **[动态抽盘 Agent（Dynamic Cycle Count Agent）](./01-wms-cycle-count-agent/README.md)**
   - 聚焦短保快消品“月末停工全盘成本高、损耗发现滞后、静态照片易作弊”三大痛点；
   - 完整阐述 **5 策略 SKU 级召回 + 四步仲裁管道 + 不断流快照冲销公式（$S_{adj} = S_0 + \Delta$）+ 防伪水印视频复核** 设计；
-  - **可交互前端 Demo**：[`01-wms-cycle-count-agent/demo`](./01-wms-cycle-count-agent/demo/)（React + Vite，[👉 在线预览 GitHub Pages](https://sauliusaugustat155-hue.github.io/supply-chain-pm-portfolio/)）。
+  - **可交互前端 Demo**：[`01-wms-cycle-count-agent/demo`](./01-wms-cycle-count-agent/demo/)（React + Vite，[👉 在线预览](https://sauliusaugustat155-hue.github.io/supply-chain-pm-portfolio/)）。
+- **[智能订货推荐 Agent（Smart Ordering Copilot）](./03-ai-product-engineering/smart-ordering-agent/README.md)**
+  - 从 `Skill + CLI 引擎` 演进为“对话约束转译 + 确定性引擎算账”的独立 Copilot 双栏 Agent，彻底消除金额/限额算术幻觉；
+  - 支持十维 `--params` 自然语言约束解析、指数衰减周期预测、收缩式反馈校准、搭赠凑单提示与 `--as-of` 历史回测；
+  - **可交互前端 Demo**：[`03-ai-product-engineering/smart-ordering-agent/demo`](./03-ai-product-engineering/smart-ordering-agent/demo/index.html)（零依赖单页应用，[👉 在线预览](https://sauliusaugustat155-hue.github.io/supply-chain-pm-portfolio/smart-ordering/)）。
 
 ### 2. 供应链核心业务蓝图（OMS / WMS / TMS / 权限）
 | 模块 | 文档链接 | 核心设计亮点 |

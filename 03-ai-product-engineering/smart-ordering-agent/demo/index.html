@@ -1,0 +1,1327 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>智能订货推荐 Agent · Smart Ordering Copilot（脱敏演示版）</title>
+  <style>
+    :root {
+      --primary: #1e3a5f;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --orange: #ea580c;
+      --orange-soft: #fff7ed;
+      --green: #059669;
+      --green-soft: #ecfdf5;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+      --yellow: #d97706;
+      --yellow-soft: #fffbeb;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --sub: #475569;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 顶部栏 */
+    .topbar {
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.15);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-badge {
+      background: #3b82f6;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      letter-spacing: 0.5px;
+    }
+    .brand h1 { font-size: 16px; font-weight: 700; }
+    .brand small { color: #cbd5e1; font-size: 12px; display: block; margin-top: 1px; }
+
+    .nav-tabs {
+      display: flex;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 4px;
+      border-radius: 8px;
+    }
+    .nav-tab {
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: all 0.15s;
+    }
+    .nav-tab.active {
+      background: #fff;
+      color: var(--primary);
+      font-weight: 700;
+    }
+    .nav-tab:hover:not(.active) { color: #fff; }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .customer-select {
+      background: rgba(255, 255, 255, 0.15);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      outline: none;
+    }
+    .customer-select option { color: #111; }
+    .link-btn {
+      color: #e2e8f0;
+      text-decoration: none;
+      font-size: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      padding: 5px 10px;
+      border-radius: 6px;
+    }
+    .link-btn:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+
+    /* 客户画像条 */
+    .profile-bar {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 9px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+    }
+    .profile-items { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; }
+    .profile-item span { color: var(--muted); margin-right: 4px; }
+    .profile-item strong { color: var(--text); }
+    .coupon-alert {
+      background: var(--orange-soft);
+      color: var(--orange);
+      border: 1px solid #fed7aa;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* 主体区域 */
+    .main {
+      flex: 1;
+      padding: 14px 18px 20px;
+      max-width: 1520px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* 双栏工作台 */
+    .workspace {
+      display: grid;
+      grid-template-columns: 390px 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 1080px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #f8fafc;
+    }
+    .card-title { font-size: 14px; font-weight: 700; color: var(--primary); }
+    .card-sub { font-size: 11.5px; color: var(--muted); }
+
+    /* 左侧对话区 */
+    .chat-panel {
+      display: flex;
+      flex-direction: column;
+      height: calc(100vh - 148px);
+      min-height: 580px;
+    }
+    .active-params {
+      padding: 8px 12px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .param-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 5px;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid #bfdbfe;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .chip button {
+      border: none;
+      background: none;
+      color: var(--accent);
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: #f8fafc;
+    }
+    .msg {
+      max-width: 92%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: var(--accent);
+      color: #fff;
+      border-bottom-right-radius: 2px;
+    }
+    .msg.ai {
+      align-self: flex-start;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 2px;
+    }
+    .json-box {
+      margin-top: 6px;
+      background: #0f172a;
+      color: #93c5fd;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      padding: 7px 9px;
+      border-radius: 6px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+    }
+    .quick-prompts {
+      padding: 8px 12px 4px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      border-top: 1px solid var(--border);
+      background: #fff;
+    }
+    .q-btn {
+      font-size: 11.5px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--sub);
+      cursor: pointer;
+    }
+    .q-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .chat-input-bar {
+      padding: 10px 12px;
+      display: flex;
+      gap: 8px;
+      background: #fff;
+    }
+    .chat-input {
+      flex: 1;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-size: 13px;
+      outline: none;
+    }
+    .chat-input:focus { border-color: var(--accent); }
+
+    /* 按钮 */
+    .btn {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      cursor: pointer;
+      font-weight: 500;
+    }
+    .btn:hover { background: #f8fafc; }
+    .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-success { background: var(--green); color: #fff; border-color: var(--green); }
+    .btn-success:hover { background: #047857; }
+    .btn-xs { padding: 3px 7px; font-size: 11.5px; border-radius: 5px; }
+    .btn-danger-ghost { color: var(--red); border-color: #fecaca; background: var(--red-soft); }
+
+    /* 右侧清单区 */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .kpi {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+    }
+    .kpi-label { font-size: 11.5px; color: var(--muted); }
+    .kpi-val { font-size: 19px; font-weight: 700; color: var(--primary); margin-top: 2px; }
+    .kpi-sub { font-size: 11px; color: var(--sub); margin-top: 2px; }
+
+    .banner-area { padding: 0 14px; }
+    .banner {
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: 7px;
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .banner.warn { background: var(--yellow-soft); border: 1px solid #fde68a; color: #92400e; }
+    .banner.info { background: var(--accent-soft); border: 1px solid #bfdbfe; color: #1e40af; }
+
+    .table-wrap { overflow-x: auto; padding: 10px 14px 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th {
+      text-align: left;
+      padding: 8px 8px;
+      background: #f8fafc;
+      color: var(--sub);
+      font-weight: 600;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td {
+      padding: 9px 8px;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: middle;
+    }
+    tr:hover td { background: #f8fafc; }
+
+    .tag {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .tag-blue { background: var(--accent-soft); color: var(--accent); }
+    .tag-green { background: var(--green-soft); color: var(--green); }
+    .tag-orange { background: var(--orange-soft); color: var(--orange); }
+    .tag-red { background: var(--red-soft); color: var(--red); }
+    .tag-gray { background: #f1f5f9; color: var(--sub); }
+
+    .qty-ctrl {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .qty-btn {
+      width: 22px;
+      height: 22px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+    .qty-num { min-width: 26px; text-align: center; font-weight: 700; color: var(--primary); }
+
+    /* 抽屉弹窗 */
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-mask.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 12px;
+      width: 540px;
+      max-width: 100%;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+      overflow: hidden;
+    }
+    .modal-body { padding: 16px; font-size: 13px; line-height: 1.65; }
+    .explain-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 10px 0;
+    }
+    .explain-cell {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      border-radius: 7px;
+    }
+    .explain-cell small { color: var(--muted); display: block; font-size: 11px; }
+    .explain-cell strong { font-size: 13.5px; color: var(--primary); }
+
+    /* 参数配置页 */
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 12px;
+      padding: 16px;
+    }
+    .setting-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      background: #f8fafc;
+    }
+    .setting-item label { font-size: 12.5px; font-weight: 700; color: var(--primary); display: block; }
+    .setting-item p { font-size: 11.5px; color: var(--muted); margin: 4px 0 8px; }
+    .setting-item input {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 13px;
+    }
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      display: none;
+      z-index: 200;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">AI AGENT</span>
+      <div>
+        <h1>智能订货推荐 Agent · Smart Ordering Copilot</h1>
+        <small>LLM 自然语言约束转译 + 确定性引擎算账（零幻觉）+ 反馈收缩校准 · 脱敏 Mock 演示</small>
+      </div>
+    </div>
+
+    <nav class="nav-tabs">
+      <button class="nav-tab active" data-view="workspace">① 智能订货工作台</button>
+      <button class="nav-tab" data-view="feedback">② 反馈校准日志 (<span id="fbCount">0</span>)</button>
+      <button class="nav-tab" data-view="backtest">③ 历史回测看板</button>
+      <button class="nav-tab" data-view="settings">④ 引擎参数</button>
+    </nav>
+
+    <div class="top-right">
+      <select class="customer-select" id="customerSelect"></select>
+      <a class="link-btn" href="../">← 切换动态抽盘 Agent</a>
+    </div>
+  </header>
+
+  <div class="profile-bar" id="profileBar"></div>
+
+  <main class="main">
+    <!-- 视图 1：双栏工作台 -->
+    <section class="view active" id="view-workspace">
+      <div class="workspace">
+        <!-- 左侧：Agent 对话与约束协议 -->
+        <div class="card chat-panel">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🤖 订货 Copilot 对话</div>
+              <div class="card-sub">自然语言 → --params JSON → 确定性引擎重算</div>
+            </div>
+            <button class="btn btn-xs" onclick="resetParams()">重置约束</button>
+          </div>
+
+          <div class="active-params">
+            <span style="color:var(--muted);font-weight:600;">当前生效约束（多轮继承）：</span>
+            <div class="param-chips" id="paramChips"></div>
+          </div>
+
+          <div class="chat-messages" id="chatMessages"></div>
+
+          <div class="quick-prompts">
+            <button class="q-btn" onclick="sendQuick('天热了饮料多备30%，预算控制在5000以内，不要百事')">饮料+30% 预算5000 不要百事</button>
+            <button class="q-btn" onclick="sendQuick('按21天覆盖天数备货')">按21天备货</button>
+            <button class="q-btn" onclick="sendQuick('整体少备20%，只要饮料类')">整体-20% 只要饮料</button>
+            <button class="q-btn" onclick="sendQuick('气泡水白桃改成12箱')">气泡水改12箱</button>
+            <button class="q-btn" onclick="sendQuick('关闭相似客户新品推荐')">关新品推荐</button>
+          </div>
+
+          <div class="chat-input-bar">
+            <input class="chat-input" id="chatInput" placeholder="输入调单指令，如：饮料多备30%，预算5000内..." onkeydown="if(event.key==='Enter') handleUserSend()" />
+            <button class="btn btn-primary" onclick="handleUserSend()">发送</button>
+          </div>
+        </div>
+
+        <!-- 右侧：确定性引擎输出清单 -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">📋 确定性引擎建议订货清单 <span id="recIdTag" class="tag tag-gray" style="margin-left:6px;"></span></div>
+              <div class="card-sub">所有箱数、金额、限额、凑单均由引擎计算，禁止模型口头改数</div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-xs" onclick="exportCSV()">导出 CSV</button>
+              <button class="btn btn-xs btn-success" onclick="acceptOrder()">✓ 采纳整单并记录反馈</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid" id="kpiGrid"></div>
+          <div class="banner-area" id="bannerArea"></div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>商品 / 品牌</th>
+                  <th>推荐类型</th>
+                  <th>周期状态</th>
+                  <th>建议箱数（可调）</th>
+                  <th>单价 / 小计</th>
+                  <th>限额 / 库存 / 营销提示</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="orderTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 视图 2：反馈校准日志 -->
+    <section class="view" id="view-feedback">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">🔄 反馈校准闭环（Feedback Loop）</div>
+            <div class="card-sub">收缩校准公式：calib = 1 + (实调比值 - 1) × n / (n + shrink)，同一商品删除 ≥ 2 次暂停推荐 30 天</div>
+          </div>
+          <button class="btn btn-xs" onclick="clearFeedback()">清空模拟反馈</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>时间</th>
+                <th>客户</th>
+                <th>商品</th>
+                <th>动作</th>
+                <th>原建议 → 调整后</th>
+                <th>原因</th>
+                <th>当前生效校准系数 / 状态</th>
+              </tr>
+            </thead>
+            <tbody id="feedbackTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 视图 3：历史回测看板 -->
+    <section class="view" id="view-backtest">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">📈 离线历史回测评估（--as-of Backtest）</div>
+            <div class="card-sub">基于历史时间点回放推荐清单并与真实下单对比（Mock 回测数据）</div>
+          </div>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-label">Top-15 SKU 命中率 (Precision)</div>
+            <div class="kpi-val" style="color:var(--green);">76.4%</div>
+            <div class="kpi-sub">较基线规则 +14.2pp</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">真实复购覆盖率 (Recall)</div>
+            <div class="kpi-val">82.1%</div>
+            <div class="kpi-sub">核心动销品覆盖完整</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">箱数预测 MAE（校准前 → 校准后）</div>
+            <div class="kpi-val" style="color:var(--accent);">2.8 → 1.6 箱</div>
+            <div class="kpi-sub">引入收缩校准误差降 42.9%</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">预算/限额拦截合规率</div>
+            <div class="kpi-val">100%</div>
+            <div class="kpi-sub">确定性引擎零算术幻觉</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>回测日期 (--as-of)</th>
+                <th>客户</th>
+                <th>推荐 SKU 数</th>
+                <th>真实下单重合数</th>
+                <th>SKU 命中率</th>
+                <th>基线 MAE</th>
+                <th>校准后 MAE</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>2026-11-01</td><td>华东示范饮品店 (CUST-001)</td><td>12</td><td>9</td><td><span class="tag tag-green">75.0%</span></td><td>3.1 箱</td><td><strong>1.7 箱</strong></td></tr>
+              <tr><td>2026-11-15</td><td>华东示范饮品店 (CUST-001)</td><td>11</td><td>9</td><td><span class="tag tag-green">81.8%</span></td><td>2.6 箱</td><td><strong>1.4 箱</strong></td></tr>
+              <tr><td>2026-11-08</td><td>华南零食综合店 (CUST-002)</td><td>14</td><td>10</td><td><span class="tag tag-blue">71.4%</span></td><td>2.9 箱</td><td><strong>1.8 箱</strong></td></tr>
+              <tr><td>2026-11-22</td><td>华北校园轻食店 (CUST-003)</td><td>10</td><td>8</td><td><span class="tag tag-green">80.0%</span></td><td>2.5 箱</td><td><strong>1.5 箱</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 视图 4：引擎参数 -->
+    <section class="view" id="view-settings">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">⚙️ 确定性推荐引擎参数配置（对应 settings.py）</div>
+            <div class="card-sub">调整参数后立即重算推荐清单，无需改代码</div>
+          </div>
+          <button class="btn btn-primary btn-xs" onclick="applySettings()">保存并重算</button>
+        </div>
+        <div class="settings-grid">
+          <div class="setting-item">
+            <label>DUE_THRESHOLD（补货触发阈值）</label>
+            <p>距上次订货天数 ≥ 周期 × 该值 → 标记为“该补货了”</p>
+            <input type="number" step="0.1" id="set_due" value="0.8" />
+          </div>
+          <div class="setting-item">
+            <label>QTY_DECAY（数量指数衰减系数）</label>
+            <p>近 5 次订货加权平均的衰减权重，越小越看重最近一次</p>
+            <input type="number" step="0.1" id="set_decay" value="0.6" />
+          </div>
+          <div class="setting-item">
+            <label>CALIB_SHRINK（反馈收缩强度）</label>
+            <p>calib = 1 + (比值 - 1) × n / (n + 该值)，防止单次改量过拟合</p>
+            <input type="number" step="1" id="set_shrink" value="2" />
+          </div>
+          <div class="setting-item">
+            <label>GIFT_GAP_RATIO（搭赠凑单提示比例）</label>
+            <p>距离满赠门槛差 ≤ 门槛 × 该值时，主动提示凑单</p>
+            <input type="number" step="0.05" id="set_gift" value="0.3" />
+          </div>
+          <div class="setting-item">
+            <label>NEW_ITEM_MAX_QTY（新品试订上限/箱）</label>
+            <p>相似客户推荐的未买过新品，建议试订量封顶箱数</p>
+            <input type="number" step="1" id="set_newmax" value="5" />
+          </div>
+          <div class="setting-item">
+            <label>REMOVE_SUPPRESS_COUNT（删除抑制次数）</label>
+            <p>同一商品被用户删除 ≥ N 次后，30 天内自动暂停推荐</p>
+            <input type="number" step="1" id="set_suppress" value="2" />
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 推荐依据解释弹窗 -->
+  <div class="modal-mask" id="explainModal" onclick="if(event.target===this) closeExplain()">
+    <div class="modal">
+      <div class="card-header">
+        <div class="card-title" id="explainTitle">推荐依据解释</div>
+        <button class="btn btn-xs" onclick="closeExplain()">关闭</button>
+      </div>
+      <div class="modal-body" id="explainBody"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ========= 1. 脱敏 Mock 数据 =========
+    const SETTINGS = {
+      DUE_THRESHOLD: 0.8,
+      QTY_DECAY: 0.6,
+      CALIB_SHRINK: 2,
+      GIFT_GAP_RATIO: 0.3,
+      NEW_ITEM_MAX_QTY: 5,
+      REMOVE_SUPPRESS_COUNT: 2
+    };
+
+    const CUSTOMERS = {
+      'CUST-001': {
+        id: 'CUST-001', name: '华东示范饮品店', region: '华东大区 · 示范仓A',
+        avgCycle: 14, creditAvail: 12800, couponTip: '有 1 张 ¥150 满减券将在 4 天后到期',
+        skus: [
+          { id: 'SKU-1001', name: '气泡水白桃味 480ml*15', category: '饮料', brand: '轻汽', price: 62, cycle: 12, daysSince: 13, history: [10, 8, 9, 10, 8], quotaLeft: 30, stock: 120, giftRule: { threshold: 10, gift: '同品1箱' }, type: 'repurchase' },
+          { id: 'SKU-1002', name: '经典可乐 330ml*24', category: '饮料', brand: '可口', price: 48, cycle: 10, daysSince: 11, history: [14, 12, 15, 12, 14], quotaLeft: 18, stock: 240, giftRule: { threshold: 15, gift: '同品1箱' }, type: 'repurchase' },
+          { id: 'SKU-1003', name: '无糖茉莉花茶 500ml*15', category: '饮料', brand: '清茶', price: 58, cycle: 14, daysSince: 14, history: [8, 8, 6, 7, 8], quotaLeft: 25, stock: 95, giftRule: null, type: 'repurchase' },
+          { id: 'SKU-1004', name: '百事可乐 330ml*24', category: '饮料', brand: '百事', price: 46, cycle: 14, daysSince: 12, history: [8, 6, 7, 8, 6], quotaLeft: 20, stock: 180, giftRule: null, type: 'repurchase' },
+          { id: 'SKU-1005', name: '天然矿泉水 500ml*24', category: '饮料', brand: '山泉', price: 28, cycle: 10, daysSince: 9, history: [20, 18, 22, 18, 20], quotaLeft: 50, stock: 400, giftRule: { threshold: 25, gift: '矿泉水2箱' }, type: 'repurchase' },
+          { id: 'SKU-1006', name: '原味海苔脆 24包/箱', category: '零食', brand: '海味', price: 84, cycle: 18, daysSince: 16, history: [5, 4, 6, 5, 5], quotaLeft: 15, stock: 60, giftRule: null, type: 'repurchase' },
+          { id: 'SKU-1007', name: '每日坚果小包装 30袋/箱', category: '零食', brand: '森果', price: 118, cycle: 21, daysSince: 20, history: [4, 3, 4, 4, 3], quotaLeft: 10, stock: 45, giftRule: { threshold: 5, gift: '试吃装1盒' }, type: 'repurchase' },
+          { id: 'SKU-1008', name: '低温鲜萃拿铁 250ml*12', category: '饮料', brand: '云咖', price: 92, cycle: 14, daysSince: 14, history: [], quotaLeft: 12, stock: 80, giftRule: null, type: 'similar', simReason: '同区域 Top5 相似门店复购率 84%' },
+          { id: 'SKU-1009', name: '电解质西柚水 500ml*15', category: '饮料', brand: '轻汽', price: 54, cycle: 14, daysSince: 14, history: [], quotaLeft: 20, stock: 110, giftRule: null, type: 'similar', simReason: '夏季相似客户热销增速 +62%' }
+        ]
+      },
+      'CUST-002': {
+        id: 'CUST-002', name: '华南零食综合店', region: '华南大区 · 示范仓B',
+        avgCycle: 10, creditAvail: 9500, couponTip: '满 ¥4,000 返 3% 过账返券活动进行中',
+        skus: [
+          { id: 'SKU-2001', name: '辣卤鸭脖 30袋/箱', category: '零食', brand: '卤香', price: 96, cycle: 10, daysSince: 11, history: [12, 10, 12, 11, 10], quotaLeft: 25, stock: 90, giftRule: { threshold: 12, gift: '同品1箱' }, type: 'repurchase' },
+          { id: 'SKU-2002', name: '黄瓜味薯片 18罐/箱', category: '零食', brand: '脆咔', price: 78, cycle: 12, daysSince: 10, history: [9, 8, 10, 8, 9], quotaLeft: 20, stock: 140, giftRule: { threshold: 10, gift: '同品1箱' }, type: 'repurchase' },
+          { id: 'SKU-2003', name: '气泡水白桃味 480ml*15', category: '饮料', brand: '轻汽', price: 62, cycle: 10, daysSince: 9, history: [8, 8, 7, 9, 8], quotaLeft: 20, stock: 120, giftRule: { threshold: 10, gift: '同品1箱' }, type: 'repurchase' },
+          { id: 'SKU-2004', name: '冰红茶 500ml*15', category: '饮料', brand: '康饮', price: 42, cycle: 10, daysSince: 11, history: [15, 14, 16, 15, 14], quotaLeft: 30, stock: 200, giftRule: null, type: 'repurchase' },
+          { id: 'SKU-2005', name: '低温酸奶果粒杯 12杯/箱', category: '短保乳品', brand: '牧场', price: 88, cycle: 7, daysSince: 7, history: [6, 6, 5, 7, 6], quotaLeft: 10, stock: 32, giftRule: null, type: 'repurchase' },
+          { id: 'SKU-2006', name: '无糖乌龙茶 500ml*15', category: '饮料', brand: '清茶', price: 56, cycle: 14, daysSince: 14, history: [], quotaLeft: 15, stock: 70, giftRule: null, type: 'similar', simReason: '华南零食店搭配饮品 Top1' }
+        ]
+      },
+      'CUST-003': {
+        id: 'CUST-003', name: '华北校园轻食店', region: '华北大区 · 示范仓C',
+        avgCycle: 7, creditAvail: 6400, couponTip: '当前无临期券，自提享每箱 ¥1 补贴',
+        skus: [
+          { id: 'SKU-3001', name: '即食鸡胸肉 20袋/箱', category: '短保轻食', brand: '轻能', price: 112, cycle: 7, daysSince: 7, history: [8, 9, 8, 7, 8], quotaLeft: 15, stock: 50, giftRule: { threshold: 10, gift: '同品1箱' }, type: 'repurchase' },
+          { id: 'SKU-3002', name: '无糖茉莉花茶 500ml*15', category: '饮料', brand: '清茶', price: 58, cycle: 7, daysSince: 8, history: [12, 10, 12, 11, 12], quotaLeft: 25, stock: 130, giftRule: null, type: 'repurchase' },
+          { id: 'SKU-3003', name: '经典可乐 330ml*24', category: '饮料', brand: '可口', price: 48, cycle: 7, daysSince: 6, history: [10, 10, 9, 11, 10], quotaLeft: 20, stock: 160, giftRule: null, type: 'repurchase' },
+          { id: 'SKU-3004', name: '全麦吐司短保 16包/箱', category: '短保轻食', brand: '麦坊', price: 76, cycle: 5, daysSince: 5, history: [7, 6, 8, 7, 7], quotaLeft: 12, stock: 40, giftRule: null, type: 'repurchase' },
+          { id: 'SKU-3005', name: '低温鲜萃拿铁 250ml*12', category: '饮料', brand: '云咖', price: 92, cycle: 7, daysSince: 7, history: [], quotaLeft: 10, stock: 55, giftRule: null, type: 'similar', simReason: '校园店早高峰复购 Top2' }
+        ]
+      }
+    };
+
+    // ========= 2. 状态 =========
+    let currentCustomerId = 'CUST-001';
+    let activeParams = { similar: true };
+    let feedbackLogs = [];
+    let lastItems = [];
+    let recCounter = 1;
+
+    // ========= 3. 确定性推荐引擎（对应 rec.py / engine.py） =========
+    function calcWeightedQty(history) {
+      if (!history || !history.length) return Math.min(4, SETTINGS.NEW_ITEM_MAX_QTY);
+      let num = 0, den = 0;
+      // history[0] 为最近一次
+      history.forEach((q, idx) => {
+        const w = Math.pow(SETTINGS.QTY_DECAY, idx);
+        num += q * w;
+        den += w;
+      });
+      return Math.max(1, Math.round(num / den));
+    }
+
+    function getCalibration(custId, skuId) {
+      const qtyLogs = feedbackLogs.filter(f => f.custId === custId && f.skuId === skuId && f.action === 'qty').slice(-5);
+      const remLogs = feedbackLogs.filter(f => f.custId === custId && f.skuId === skuId && f.action === 'remove');
+      const suppressed = remLogs.length >= SETTINGS.REMOVE_SUPPRESS_COUNT;
+      if (!qtyLogs.length) return { calib: 1.0, n: 0, suppressed, remCount: remLogs.length };
+      const avgRatio = qtyLogs.reduce((s, x) => s + (x.newQty / Math.max(1, x.baseQty)), 0) / qtyLogs.length;
+      const n = qtyLogs.length;
+      let calib = 1 + (avgRatio - 1) * (n / (n + SETTINGS.CALIB_SHRINK));
+      calib = Math.max(0.5, Math.min(2.0, calib));
+      return { calib: Number(calib.toFixed(2)), n, suppressed, remCount: remLogs.length };
+    }
+
+    function runEngine() {
+      const cust = CUSTOMERS[currentCustomerId];
+      const p = activeParams;
+      let items = [];
+      let suppressedList = [];
+
+      cust.skus.forEach(sku => {
+        if (sku.type === 'similar' && p.similar === false) return;
+
+        // 过滤 only / exclude
+        if (p.only && p.only.length) {
+          const hit = p.only.some(k => sku.category.includes(k) || sku.brand.includes(k) || sku.name.includes(k));
+          if (!hit) return;
+        }
+        if (p.exclude && p.exclude.length) {
+          const hit = p.exclude.some(k => sku.category.includes(k) || sku.brand.includes(k) || sku.name.includes(k));
+          if (hit) return;
+        }
+
+        const cal = getCalibration(cust.id, sku.id);
+        if (cal.suppressed) {
+          suppressedList.push(sku.name);
+          return;
+        }
+
+        // 基础预测箱数
+        let baseQty = calcWeightedQty(sku.history);
+        let qty = baseQty * cal.calib;
+
+        // 覆盖天数换算
+        if (p.cover_days && sku.cycle > 0) {
+          qty = qty * (p.cover_days / sku.cycle);
+        }
+        // 整体缩放
+        if (p.scale) {
+          qty = qty * p.scale;
+        }
+        // 品类/品牌 boost
+        let boostApplied = 1;
+        if (p.boost) {
+          Object.entries(p.boost).forEach(([k, v]) => {
+            if (sku.category.includes(k) || sku.brand.includes(k) || sku.name.includes(k)) {
+              qty = qty * v;
+              boostApplied *= v;
+            }
+          });
+        }
+
+        qty = Math.max(1, Math.round(qty));
+
+        // 显式 set_qty 覆盖
+        if (p.set_qty) {
+          Object.entries(p.set_qty).forEach(([k, v]) => {
+            if (sku.name.includes(k) || sku.id === k) qty = v;
+          });
+        }
+
+        // 新品封顶
+        if (sku.type === 'similar') {
+          qty = Math.min(qty, SETTINGS.NEW_ITEM_MAX_QTY);
+        }
+
+        // 限额与库存拦截
+        let cappedReason = null;
+        if (qty > sku.quotaLeft) {
+          qty = sku.quotaLeft;
+          cappedReason = `受月度限额截断(${sku.quotaLeft}箱)`;
+        }
+        if (qty > sku.stock) {
+          qty = sku.stock;
+          cappedReason = `受可用库存截断(${sku.stock}箱)`;
+        }
+
+        // 周期状态
+        const dueRatio = sku.daysSince / sku.cycle;
+        const cycleStatus = sku.type === 'similar' ? '新品试订' : (dueRatio >= SETTINGS.DUE_THRESHOLD ? '该补货了' : '未到周期');
+
+        // 搭赠凑单提示
+        let giftTip = null;
+        if (sku.giftRule && qty < sku.giftRule.threshold) {
+          const gap = sku.giftRule.threshold - qty;
+          if (gap <= sku.giftRule.threshold * SETTINGS.GIFT_GAP_RATIO) {
+            giftTip = `再加 ${gap} 箱可享满${sku.giftRule.threshold}赠(${sku.giftRule.gift})`;
+          }
+        } else if (sku.giftRule && qty >= sku.giftRule.threshold) {
+          giftTip = `已达满${sku.giftRule.threshold}赠(${sku.giftRule.gift})`;
+        }
+
+        items.push({
+          ...sku,
+          baseQty,
+          calib: cal.calib,
+          calibN: cal.n,
+          boostApplied,
+          qty,
+          subtotal: qty * sku.price,
+          cycleStatus,
+          cappedReason,
+          giftTip
+        });
+      });
+
+      // 预算截断（确定性按优先级保留，超预算逐项微调或截断）
+      let budgetTrimmed = false;
+      if (p.budget && p.budget > 0) {
+        let total = items.reduce((s, x) => s + x.subtotal, 0);
+        if (total > p.budget) {
+          budgetTrimmed = true;
+          const ratio = p.budget / total;
+          items.forEach(it => {
+            it.qty = Math.max(1, Math.floor(it.qty * ratio));
+            it.subtotal = it.qty * it.price;
+          });
+          // 若仍略超，按尾部优先扣减
+          while (items.reduce((s, x) => s + x.subtotal, 0) > p.budget && items.length > 1) {
+            const last = items[items.length - 1];
+            if (last.qty > 1) {
+              last.qty -= 1;
+              last.subtotal = last.qty * last.price;
+            } else {
+              items.pop();
+            }
+          }
+        }
+      }
+
+      lastItems = items;
+      renderAll(items, { budgetTrimmed, suppressedList });
+      return { items, budgetTrimmed, suppressedList };
+    }
+
+    // ========= 4. 自然语言 → --params 解析器（模拟 LLM Function Calling） =========
+    function parseNaturalLanguage(text) {
+      const next = JSON.parse(JSON.stringify(activeParams));
+      const notes = [];
+
+      if (/重置|清空|恢复默认/.test(text)) {
+        return { params: { similar: true }, notes: ['已重置全部自定义约束，恢复默认推荐'] };
+      }
+
+      // 预算
+      const budgetMatch = text.match(/预算[^\d]*(\d+)/);
+      if (budgetMatch) {
+        next.budget = Number(budgetMatch[1]);
+        notes.push(`预算上限设为 ¥${next.budget}`);
+      }
+
+      // 覆盖天数
+      const daysMatch = text.match(/(\d+)\s*天/);
+      if (daysMatch) {
+        next.cover_days = Number(daysMatch[1]);
+        notes.push(`按 ${next.cover_days} 天覆盖周期估算箱数`);
+      }
+
+      // 整体缩放
+      const scaleUp = text.match(/整体[^\d]*(?:多备|加|增加|上调)\s*(\d+)%/);
+      const scaleDown = text.match(/整体[^\d]*(?:少备|减|减少|下调)\s*(\d+)%/);
+      if (scaleUp) {
+        next.scale = Number((1 + Number(scaleUp[1]) / 100).toFixed(2));
+        notes.push(`整体数量系数 ×${next.scale}`);
+      } else if (scaleDown) {
+        next.scale = Number((1 - Number(scaleDown[1]) / 100).toFixed(2));
+        notes.push(`整体数量系数 ×${next.scale}`);
+      }
+
+      // 品类/品牌加权
+      const boostMatch = text.match(/(饮料|零食|短保|可口|轻汽|清茶|百事)[^\d]*(?:多备|加|增加)\s*(\d+)%/);
+      if (boostMatch) {
+        next.boost = next.boost || {};
+        const factor = Number((1 + Number(boostMatch[2]) / 100).toFixed(2));
+        next.boost[boostMatch[1]] = factor;
+        notes.push(`${boostMatch[1]} 加权 ×${factor}`);
+      }
+
+      // 排除
+      const excMatch = text.match(/(?:不要|排除|去掉|剔除)\s*([\u4e00-\u9fa5A-Za-z]+)/);
+      if (excMatch) {
+        next.exclude = Array.from(new Set([...(next.exclude || []), excMatch[1]]));
+        notes.push(`排除「${excMatch[1]}」`);
+      }
+
+      // 只要
+      const onlyMatch = text.match(/(?:只要|只看|仅看)\s*(饮料|零食|短保)/);
+      if (onlyMatch) {
+        next.only = [onlyMatch[1]];
+        notes.push(`仅保留「${onlyMatch[1]}」品类`);
+      }
+
+      // 单品指定箱数
+      const setQtyMatch = text.match(/(气泡水|可乐|茉莉花茶|矿泉水|海苔|坚果|鸭脖|薯片|鸡胸肉)[^\d]*(?:改成|设为|只要|调成)\s*(\d+)\s*箱?/);
+      if (setQtyMatch) {
+        next.set_qty = next.set_qty || {};
+        next.set_qty[setQtyMatch[1]] = Number(setQtyMatch[2]);
+        notes.push(`指定「${setQtyMatch[1]}」= ${setQtyMatch[2]} 箱`);
+      }
+
+      // 新品开关
+      if (/关.*新品|不要新品|关闭相似/.test(text)) {
+        next.similar = false;
+        notes.push('已关闭相似客户新品推荐');
+      } else if (/开.*新品|加上新品/.test(text)) {
+        next.similar = true;
+        notes.push('已开启相似客户新品推荐');
+      }
+
+      return { params: next, notes };
+    }
+
+    // ========= 5. 渲染逻辑 =========
+    function renderAll(items, meta = {}) {
+      const cust = CUSTOMERS[currentCustomerId];
+      // 画像条
+      document.getElementById('profileBar').innerHTML = `
+        <div class="profile-items">
+          <div class="profile-item"><span>当前客户</span><strong>${cust.name} (${cust.id})</strong></div>
+          <div class="profile-item"><span>归属仓网</span><strong>${cust.region}</strong></div>
+          <div class="profile-item"><span>平均周期</span><strong>${cust.avgCycle} 天</strong></div>
+          <div class="profile-item"><span>可用批发额度</span><strong style="color:var(--green);">¥${cust.creditAvail.toLocaleString()}</strong></div>
+        </div>
+        <div class="coupon-alert">🔔 ${cust.couponTip}</div>
+      `;
+
+      // 约束 Chips
+      const chipBox = document.getElementById('paramChips');
+      const entries = Object.entries(activeParams).filter(([k, v]) => !(k === 'similar' && v === true));
+      if (!entries.length) {
+        chipBox.innerHTML = '<span style="color:var(--muted);font-size:11.5px;">无附加约束（默认周期 + 历史衰减 + 相似新品）</span>';
+      } else {
+        chipBox.innerHTML = entries.map(([k, v]) => `
+          <span class="chip">${k}: ${typeof v === 'object' ? JSON.stringify(v) : v}
+            <button onclick="removeParam('${k}')">×</button>
+          </span>
+        `).join('');
+      }
+
+      // KPI
+      const totalQty = items.reduce((s, x) => s + x.qty, 0);
+      const totalAmt = items.reduce((s, x) => s + x.subtotal, 0);
+      const giftHits = items.filter(x => x.giftTip && x.giftTip.startsWith('再加')).length;
+      const recId = `REC-${currentCustomerId.slice(-3)}-${String(recCounter).padStart(2, '0')}`;
+      document.getElementById('recIdTag').textContent = recId;
+
+      document.getElementById('kpiGrid').innerHTML = `
+        <div class="kpi">
+          <div class="kpi-label">建议订货 SKU</div>
+          <div class="kpi-val">${items.length} 个</div>
+          <div class="kpi-sub">含新品 ${items.filter(x => x.type === 'similar').length} 个</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">建议总箱数</div>
+          <div class="kpi-val">${totalQty} 箱</div>
+          <div class="kpi-sub">引擎确定性汇总</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">预估总金额</div>
+          <div class="kpi-val" style="color:${totalAmt > cust.creditAvail ? 'var(--red)' : 'var(--primary)'};">¥${totalAmt.toLocaleString()}</div>
+          <div class="kpi-sub">${activeParams.budget ? `预算上限 ¥${activeParams.budget}` : `占可用额度 ${Math.round(totalAmt / cust.creditAvail * 100)}%`}</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">营销凑单机会</div>
+          <div class="kpi-val" style="color:var(--orange);">${giftHits} 项</div>
+          <div class="kpi-sub">距满赠门槛 ≤ ${Math.round(SETTINGS.GIFT_GAP_RATIO * 100)}%</div>
+        </div>
+      `;
+
+      // 横幅提醒
+      let banners = '';
+      if (meta.budgetTrimmed) {
+        banners += `<div class="banner info"><span>💡 已按约束 <b>budget ≤ ¥${activeParams.budget}</b> 自动等比压缩箱数，确保总金额不超预算。</span></div>`;
+      }
+      if (meta.suppressedList && meta.suppressedList.length) {
+        banners += `<div class="banner warn"><span>🚫 以下商品因被连续删除 ≥ ${SETTINGS.REMOVE_SUPPRESS_COUNT} 次已触发 30 天抑制：<b>${meta.suppressedList.join('、')}</b></span></div>`;
+      }
+      document.getElementById('bannerArea').innerHTML = banners;
+
+      // 清单表
+      const tbody = document.getElementById('orderTableBody');
+      if (!items.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px;">当前约束条件下无匹配商品，请调整或重置约束。</td></tr>';
+      } else {
+        tbody.innerHTML = items.map(it => `
+          <tr>
+            <td>
+              <div style="font-weight:700;">${it.name}</div>
+              <div style="font-size:11px;color:var(--muted);">${it.id} · ${it.category} · ${it.brand}</div>
+            </td>
+            <td>
+              ${it.type === 'similar' ? '<span class="tag tag-orange">相似客户新品</span>' : '<span class="tag tag-blue">高频复购</span>'}
+              ${it.calib !== 1 ? `<div style="margin-top:3px;"><span class="tag tag-green">已校准 ×${it.calib}</span></div>` : ''}
+            </td>
+            <td>
+              <span class="tag ${it.cycleStatus === '该补货了' ? 'tag-red' : it.cycleStatus === '新品试订' ? 'tag-orange' : 'tag-gray'}">${it.cycleStatus}</span>
+              <div style="font-size:11px;color:var(--muted);margin-top:2px;">${it.type === 'similar' ? '试订上限 ' + SETTINGS.NEW_ITEM_MAX_QTY + '箱' : `距上次 ${it.daysSince}天 / 周期 ${it.cycle}天`}</div>
+            </td>
+            <td>
+              <div class="qty-ctrl">
+                <button class="qty-btn" onclick="adjustSkuQty('${it.id}', ${it.qty - 1})">-</button>
+                <span class="qty-num">${it.qty}</span>
+                <button class="qty-btn" onclick="adjustSkuQty('${it.id}', ${it.qty + 1})">+</button>
+              </div>
+              <div style="font-size:11px;color:var(--muted);margin-top:2px;">基线 ${it.baseQty} 箱</div>
+            </td>
+            <td>
+              <div style="font-weight:700;">¥${it.subtotal.toLocaleString()}</div>
+              <div style="font-size:11px;color:var(--muted);">¥${it.price}/箱</div>
+            </td>
+            <td>
+              <div style="font-size:11.5px;color:var(--sub);">限额余 ${it.quotaLeft}箱 · 库存 ${it.stock}箱</div>
+              ${it.cappedReason ? `<div style="margin-top:2px;"><span class="tag tag-red">${it.cappedReason}</span></div>` : ''}
+              ${it.giftTip ? `<div style="margin-top:2px;"><span class="tag ${it.giftTip.startsWith('再加') ? 'tag-orange' : 'tag-green'}">🎁 ${it.giftTip}</span></div>` : ''}
+            </td>
+            <td style="white-space:nowrap;">
+              <button class="btn btn-xs" onclick="openExplain('${it.id}')">解释依据</button>
+              <button class="btn btn-xs btn-danger-ghost" onclick="removeSku('${it.id}')">不推</button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      renderFeedbackTable();
+    }
+
+    function renderFeedbackTable() {
+      document.getElementById('fbCount').textContent = feedbackLogs.length;
+      const tbody = document.getElementById('feedbackTableBody');
+      if (!feedbackLogs.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px;">暂无反馈记录。在工作台点击“+/- 改量”或“不推”，即可触发实时反馈校准！</td></tr>';
+        return;
+      }
+      tbody.innerHTML = feedbackLogs.slice().reverse().map(f => {
+        const cal = f.skuId ? getCalibration(f.custId, f.skuId) : null;
+        return `
+          <tr>
+            <td>${f.time}</td>
+            <td>${f.custId}</td>
+            <td>${f.skuName}</td>
+            <td><span class="tag ${f.action === 'accept' ? 'tag-green' : f.action === 'remove' ? 'tag-red' : 'tag-blue'}">${f.action}</span></td>
+            <td>${f.detail}</td>
+            <td>${f.reason}</td>
+            <td>${cal ? (cal.suppressed ? '<span class="tag tag-red">已触发 30 天抑制</span>' : `calib = <b>×${cal.calib}</b> (n=${cal.n})`) : '整单正向样本'}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ========= 6. 交互事件 =========
+    function appendChat(role, html) {
+      const box = document.getElementById('chatMessages');
+      const div = document.createElement('div');
+      div.className = `msg ${role}`;
+      div.innerHTML = html;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function handleUserSend() {
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      appendChat('user', text);
+
+      const { params, notes } = parseNaturalLanguage(text);
+      activeParams = params;
+      recCounter += 1;
+      const { items } = runEngine();
+      const totalQty = items.reduce((s, x) => s + x.qty, 0);
+      const totalAmt = items.reduce((s, x) => s + x.subtotal, 0);
+
+      const summary = notes.length
+        ? `已解析您的约束并调用确定性引擎重算（${notes.join('；')}）：当前推荐 <b>${items.length} 个 SKU</b>，共 <b>${totalQty} 箱</b>，预估 <b>¥${totalAmt.toLocaleString()}</b>。`
+        : `未识别到结构化调单参数，已按当前约束重新校验：共 <b>${items.length} 个 SKU / ${totalQty} 箱 / ¥${totalAmt.toLocaleString()}</b>。`;
+
+      appendChat('ai', `${summary}<div class="json-box">--params '${JSON.stringify(activeParams)}'</div>`);
+    }
+
+    function sendQuick(text) {
+      document.getElementById('chatInput').value = text;
+      handleUserSend();
+    }
+
+    function removeParam(key) {
+      if (key === 'similar') activeParams.similar = true;
+      else delete activeParams[key];
+      recCounter += 1;
+      runEngine();
+      showToast(`已移除约束：${key}`);
+    }
+
+    function resetParams() {
+      activeParams = { similar: true };
+      recCounter += 1;
+      runEngine();
+      appendChat('ai', '已重置全部约束条件，右侧清单已恢复引擎默认推荐。');
+    }
+
+    function adjustSkuQty(skuId, newQty) {
+      if (newQty < 1) return removeSku(skuId);
+      const item = lastItems.find(x => x.id === skuId);
+      if (!item) return;
+      feedbackLogs.push({
+        time: new Date().toLocaleTimeString(),
+        custId: currentCustomerId,
+        skuId,
+        skuName: item.name,
+        action: 'qty',
+        baseQty: item.baseQty,
+        newQty,
+        detail: `${item.qty}箱 → ${newQty}箱`,
+        reason: '工作台手工微调（自动写入校准样本）'
+      });
+      activeParams.set_qty = activeParams.set_qty || {};
+      activeParams.set_qty[item.id] = newQty;
+      runEngine();
+      showToast(`已将 ${item.name} 调为 ${newQty} 箱，并写入反馈校准日志`);
+    }
+
+    function removeSku(skuId) {
+      const item = lastItems.find(x => x.id === skuId);
+      if (!item) return;
+      feedbackLogs.push({
+        time: new Date().toLocaleTimeString(),
+        custId: currentCustomerId,
+        skuId,
+        skuName: item.name,
+        action: 'remove',
+        baseQty: item.baseQty,
+        newQty: 0,
+        detail: `${item.qty}箱 → 删除`,
+        reason: '用户点击不推（累计2次触发30天抑制）'
+      });
+      activeParams.exclude = Array.from(new Set([...(activeParams.exclude || []), item.name]));
+      runEngine();
+      showToast(`已移除 ${item.name} 并记录反馈`);
+    }
+
+    function acceptOrder() {
+      const totalQty = lastItems.reduce((s, x) => s + x.qty, 0);
+      const totalAmt = lastItems.reduce((s, x) => s + x.subtotal, 0);
+      feedbackLogs.push({
+        time: new Date().toLocaleTimeString(),
+        custId: currentCustomerId,
+        skuId: null,
+        skuName: `整单采纳 (${lastItems.length} SKU)`,
+        action: 'accept',
+        detail: `${totalQty}箱 / ¥${totalAmt.toLocaleString()}`,
+        reason: '确认生成订货单草稿'
+      });
+      renderFeedbackTable();
+      showToast(`✅ 已采纳整单（${totalQty}箱，¥${totalAmt.toLocaleString()}）并记入正向反馈`);
+    }
+
+    function openExplain(skuId) {
+      const it = lastItems.find(x => x.id === skuId);
+      if (!it) return;
+      document.getElementById('explainTitle').textContent = `🔍 推荐依据解释 · ${it.name}`;
+      document.getElementById('explainBody').innerHTML = `
+        <p>${it.type === 'similar'
+          ? `该商品为<b>相似客户协同过滤新品</b>：${it.simReason}，受新品试订上限（${SETTINGS.NEW_ITEM_MAX_QTY} 箱）约束。`
+          : `该商品为您门店的高频复购品，平均订货周期 <b>${it.cycle} 天</b>，距上次订货已过 <b>${it.daysSince} 天</b>（阈值 ${SETTINGS.DUE_THRESHOLD}），判定为 <b>${it.cycleStatus}</b>。`
+        }</p>
+        <div class="explain-grid">
+          <div class="explain-cell"><small>近 5 次历史箱数（近→远）</small><strong>${it.history.length ? it.history.join(' / ') : '无（新品）'}</strong></div>
+          <div class="explain-cell"><small>指数衰减基础预测 (decay=${SETTINGS.QTY_DECAY})</small><strong>${it.baseQty} 箱</strong></div>
+          <div class="explain-cell"><small>反馈收缩校准系数 (n=${it.calibN})</small><strong>× ${it.calib}</strong></div>
+          <div class="explain-cell"><small>当前会话约束加权</small><strong>× ${it.boostApplied} ${activeParams.cover_days ? `/ 覆盖${activeParams.cover_days}天` : ''}</strong></div>
+        </div>
+        <p style="color:var(--sub);font-size:12px;">风控校验：品牌当月剩余限额 <b>${it.quotaLeft} 箱</b>，仓库可用库存 <b>${it.stock} 箱</b>${it.giftTip ? `；营销规则：<b>${it.giftTip}</b>` : ''}。</p>
+      `;
+      document.getElementById('explainModal').classList.add('open');
+    }
+    function closeExplain() { document.getElementById('explainModal').classList.remove('open'); }
+
+    function applySettings() {
+      SETTINGS.DUE_THRESHOLD = Number(document.getElementById('set_due').value) || 0.8;
+      SETTINGS.QTY_DECAY = Number(document.getElementById('set_decay').value) || 0.6;
+      SETTINGS.CALIB_SHRINK = Number(document.getElementById('set_shrink').value) || 2;
+      SETTINGS.GIFT_GAP_RATIO = Number(document.getElementById('set_gift').value) || 0.3;
+      SETTINGS.NEW_ITEM_MAX_QTY = Number(document.getElementById('set_newmax').value) || 5;
+      SETTINGS.REMOVE_SUPPRESS_COUNT = Number(document.getElementById('set_suppress').value) || 2;
+      runEngine();
+      showToast('引擎参数已更新并重新计算清单');
+    }
+
+    function clearFeedback() {
+      feedbackLogs = [];
+      runEngine();
+      showToast('已清空模拟反馈日志');
+    }
+
+    function exportCSV() {
+      const headers = ['商品编码', '商品名称', '品类', '品牌', '建议箱数', '单价', '小计'];
+      const rows = lastItems.map(i => [i.id, i.name, i.category, i.brand, i.qty, i.price, i.subtotal].join(','));
+      const csv = 'data:text/csv;charset=utf-8,\uFEFF' + headers.join(',') + '\n' + rows.join('\n');
+      const a = document.createElement('a');
+      a.href = encodeURI(csv);
+      a.download = `智能订货清单_${currentCustomerId}.csv`;
+      a.click();
+      showToast('已导出 CSV 清单');
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2400);
+    }
+
+    // ========= 7. 初始化 =========
+    const sel = document.getElementById('customerSelect');
+    Object.values(CUSTOMERS).forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c.id;
+      opt.textContent = `${c.name} (${c.id})`;
+      sel.appendChild(opt);
+    });
+    sel.addEventListener('change', () => {
+      currentCustomerId = sel.value;
+      activeParams = { similar: true };
+      recCounter = 1;
+      document.getElementById('chatMessages').innerHTML = '';
+      appendChat('ai', `已切换至 <b>${CUSTOMERS[currentCustomerId].name}</b>，确定性引擎已生成初始建议订货清单。您可以直接用自然语言调单，或点击右侧“解释依据”查看算法明细。`);
+      runEngine();
+    });
+
+    document.querySelectorAll('.nav-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('view-' + btn.dataset.view).classList.add('active');
+      });
+    });
+
+    appendChat('ai', '您好！我是<b>智能订货推荐 Agent</b>。<br/>我只负责把您的自然语言转译为结构化 <code>--params</code> 约束，所有箱数、金额、限额与凑单均由右侧确定性引擎实时计算。试试点击下方快捷指令体验！');
+    runEngine();
+  </script>
+</body>
+</html>
