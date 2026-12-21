@@ -475,9 +475,10 @@
 
     <nav class="nav-tabs">
       <button class="nav-tab active" data-view="workspace">① 智能订货工作台</button>
-      <button class="nav-tab" data-view="feedback">② 反馈校准日志 (<span id="fbCount">0</span>)</button>
-      <button class="nav-tab" data-view="backtest">③ 历史回测看板</button>
-      <button class="nav-tab" data-view="settings">④ 引擎参数</button>
+      <button class="nav-tab" data-view="catalog">② 可售商品池 (<span id="catCount">0</span>)</button>
+      <button class="nav-tab" data-view="feedback">③ 反馈校准日志 (<span id="fbCount">0</span>)</button>
+      <button class="nav-tab" data-view="backtest">④ 历史回测看板</button>
+      <button class="nav-tab" data-view="settings">⑤ 引擎参数</button>
     </nav>
 
     <div class="top-right">
@@ -511,6 +512,7 @@
 
           <div class="quick-prompts">
             <button class="q-btn" onclick="sendQuick('天热了饮料多备30%，预算控制在5000以内，不要百事')">饮料+30% 预算5000 不要百事</button>
+            <button class="q-btn" onclick="sendQuick('加5箱无糖乌龙茶')">+ 加5箱无糖乌龙茶</button>
             <button class="q-btn" onclick="sendQuick('按21天覆盖天数备货')">按21天备货</button>
             <button class="q-btn" onclick="sendQuick('整体少备20%，只要饮料类')">整体-20% 只要饮料</button>
             <button class="q-btn" onclick="sendQuick('气泡水白桃改成12箱')">气泡水改12箱</button>
@@ -531,6 +533,7 @@
               <div class="card-sub">所有箱数、金额、限额、凑单均由引擎计算，禁止模型口头改数</div>
             </div>
             <div style="display:flex;gap:8px;">
+              <button class="btn btn-xs btn-primary" onclick="openAddModal()">+ 添加商品</button>
               <button class="btn btn-xs" onclick="exportCSV()">导出 CSV</button>
               <button class="btn btn-xs btn-success" onclick="acceptOrder()">✓ 采纳整单并记录反馈</button>
             </div>
@@ -559,7 +562,45 @@
       </div>
     </section>
 
-    <!-- 视图 2：反馈校准日志 -->
+    <!-- 视图 2：全仓可售商品池（Catalog） -->
+    <section class="view" id="view-catalog">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">📦 全仓可售商品主数据池（Catalog · 模拟 ERP 同步）</div>
+            <div class="card-sub">支持检索加品至当前订货单，亦支持新增测试 SKU 验证对话加品与限额/凑单校验</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input class="chat-input" id="catalogSearch" style="width:220px;padding:5px 9px;font-size:12.5px;" placeholder="搜索商品名 / 编码 / 品牌..." oninput="renderCatalog()" />
+            <select class="chat-input" id="catalogCat" style="width:120px;padding:5px 8px;font-size:12.5px;" onchange="renderCatalog()">
+              <option value="">全部品类</option>
+              <option value="饮料">饮料</option>
+              <option value="零食">零食</option>
+              <option value="短保乳品">短保乳品</option>
+              <option value="短保轻食">短保轻食</option>
+            </select>
+            <button class="btn btn-primary btn-xs" onclick="openNewSkuModal()">+ 新增测试商品</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>编码 / 商品名称</th>
+                <th>品类 / 品牌</th>
+                <th>箱规 / 单价</th>
+                <th>剩余限额 / 可用库存</th>
+                <th>满赠规则</th>
+                <th>操作（加入当前订货单）</th>
+              </tr>
+            </thead>
+            <tbody id="catalogTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 视图 3：反馈校准日志 -->
     <section class="view" id="view-feedback">
       <div class="card">
         <div class="card-header">
@@ -700,6 +741,64 @@
     </div>
   </div>
 
+  <!-- 添加商品至订货单弹窗 -->
+  <div class="modal-mask" id="addModal" onclick="if(event.target===this) closeAddModal()">
+    <div class="modal" style="width:660px;">
+      <div class="card-header">
+        <div class="card-title">➕ 从可售商品池添加商品至当前订货单</div>
+        <button class="btn btn-xs" onclick="closeAddModal()">关闭</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex;gap:8px;margin-bottom:10px;">
+          <input class="chat-input" id="addModalSearch" placeholder="输入关键词搜索全仓商品（如：乌龙茶、鲜奶、苏打水）..." oninput="renderAddModalList()" />
+          <button class="btn btn-xs" onclick="closeAddModal();openNewSkuModal()">没有？新增测试品</button>
+        </div>
+        <div style="max-height:340px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;">
+          <table>
+            <thead>
+              <tr><th>商品</th><th>单价</th><th>限额/库存</th><th>加入箱数</th><th>操作</th></tr>
+            </thead>
+            <tbody id="addModalBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 新增测试商品弹窗 -->
+  <div class="modal-mask" id="newSkuModal" onclick="if(event.target===this) closeNewSkuModal()">
+    <div class="modal" style="width:480px;">
+      <div class="card-header">
+        <div class="card-title">🆕 新增商品至可售商品池（演示用）</div>
+        <button class="btn btn-xs" onclick="closeNewSkuModal()">关闭</button>
+      </div>
+      <div class="modal-body">
+        <div class="explain-grid">
+          <div><label style="font-size:12px;font-weight:600;">商品名称 *</label><input class="chat-input" id="ns_name" style="width:100%;margin-top:4px;" placeholder="如：冰杨梅汁 300ml*12" /></div>
+          <div><label style="font-size:12px;font-weight:600;">品牌 *</label><input class="chat-input" id="ns_brand" style="width:100%;margin-top:4px;" placeholder="如：果鲜" /></div>
+          <div>
+            <label style="font-size:12px;font-weight:600;">品类</label>
+            <select class="chat-input" id="ns_cat" style="width:100%;margin-top:4px;">
+              <option value="饮料">饮料</option>
+              <option value="零食">零食</option>
+              <option value="短保乳品">短保乳品</option>
+              <option value="短保轻食">短保轻食</option>
+            </select>
+          </div>
+          <div><label style="font-size:12px;font-weight:600;">箱规描述</label><input class="chat-input" id="ns_spec" style="width:100%;margin-top:4px;" value="15瓶/箱" /></div>
+          <div><label style="font-size:12px;font-weight:600;">单价（元/箱）*</label><input class="chat-input" id="ns_price" type="number" style="width:100%;margin-top:4px;" value="68" /></div>
+          <div><label style="font-size:12px;font-weight:600;">当月剩余限额（箱）</label><input class="chat-input" id="ns_quota" type="number" style="width:100%;margin-top:4px;" value="20" /></div>
+          <div><label style="font-size:12px;font-weight:600;">仓库可用库存（箱）</label><input class="chat-input" id="ns_stock" type="number" style="width:100%;margin-top:4px;" value="100" /></div>
+          <div><label style="font-size:12px;font-weight:600;">满赠门槛（选填，箱）</label><input class="chat-input" id="ns_gift" type="number" style="width:100%;margin-top:4px;" placeholder="如 10（留空无活动）" /></div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+          <button class="btn" onclick="closeNewSkuModal()">取消</button>
+          <button class="btn btn-primary" onclick="submitNewSku()">保存到商品池</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script>
@@ -753,6 +852,40 @@
         ]
       }
     };
+
+    // 全仓可售商品主数据池（Catalog：含推荐外新品，供搜索加品 / 对话 add / 新增测试商品）
+    const CATALOG = [
+      { id: 'SKU-4001', name: '无糖乌龙茶 500ml*15', category: '饮料', brand: '清茶', spec: '15瓶/箱', price: 56, quotaLeft: 30, stock: 180, giftRule: { threshold: 10, gift: '同品1箱' } },
+      { id: 'SKU-4002', name: '巴氏低温鲜牛奶 250ml*12', category: '短保乳品', brand: '牧场', spec: '12盒/箱', price: 74, quotaLeft: 15, stock: 45, giftRule: null },
+      { id: 'SKU-4003', name: '青柠苏打气泡水 330ml*24', category: '饮料', brand: '轻汽', spec: '24罐/箱', price: 52, quotaLeft: 25, stock: 150, giftRule: { threshold: 8, gift: '同品1箱' } },
+      { id: 'SKU-4004', name: '手撕牛肉干 20袋/箱', category: '零食', brand: '草原味', spec: '20袋/箱', price: 136, quotaLeft: 10, stock: 40, giftRule: null },
+      { id: 'SKU-4005', name: '冷藏三明治火腿芝士 12份/箱', category: '短保轻食', brand: '麦坊', spec: '12份/箱', price: 98, quotaLeft: 12, stock: 28, giftRule: null },
+      { id: 'SKU-4006', name: '椰子水 100%纯果汁 330ml*12', category: '饮料', brand: '椰林', spec: '12瓶/箱', price: 82, quotaLeft: 20, stock: 90, giftRule: { threshold: 6, gift: '试饮装2瓶' } },
+      { id: 'SKU-4007', name: '无糖黑咖啡即饮 270ml*15', category: '饮料', brand: '云咖', spec: '15瓶/箱', price: 78, quotaLeft: 20, stock: 110, giftRule: null },
+      { id: 'SKU-4008', name: '冻干草莓脆 24包/箱', category: '零食', brand: '森果', spec: '24包/箱', price: 108, quotaLeft: 15, stock: 55, giftRule: { threshold: 5, gift: '同品1盒' } }
+    ];
+
+    // 将客户已有 SKU 同步汇入全仓商品池（去重）
+    (function syncCustomerSkusToCatalog() {
+      const seen = new Set(CATALOG.map(x => x.id));
+      Object.values(CUSTOMERS).forEach(c => {
+        c.skus.forEach(s => {
+          if (!seen.has(s.id)) {
+            seen.add(s.id);
+            CATALOG.push({
+              id: s.id, name: s.name, category: s.category, brand: s.brand,
+              spec: '标准箱规', price: s.price, quotaLeft: s.quotaLeft, stock: s.stock, giftRule: s.giftRule || null
+            });
+          }
+        });
+      });
+    })();
+
+    function findCatalogSku(keyword) {
+      const kw = String(keyword || '').trim().toLowerCase();
+      if (!kw) return null;
+      return CATALOG.find(s => s.id.toLowerCase() === kw || s.name.toLowerCase().includes(kw) || s.brand.toLowerCase() === kw);
+    }
 
     // ========= 2. 状态 =========
     let currentCustomerId = 'CUST-001';
@@ -888,6 +1021,63 @@
         });
       });
 
+      // 处理显式加品约束 activeParams.add（支持手动弹窗加品与自然语言对话加品）
+      if (p.add && p.add.length) {
+        p.add.forEach(entry => {
+          const skuObj = findCatalogSku(entry.sku);
+          if (!skuObj) return;
+          let addQty = Math.max(1, Number(entry.qty) || 3);
+          const existing = items.find(x => x.id === skuObj.id);
+          if (existing) {
+            existing.qty = addQty;
+            if (existing.qty > existing.quotaLeft) {
+              existing.qty = existing.quotaLeft;
+              existing.cappedReason = `受月度限额截断(${existing.quotaLeft}箱)`;
+            }
+            if (existing.qty > existing.stock) {
+              existing.qty = existing.stock;
+              existing.cappedReason = `受可用库存截断(${existing.stock}箱)`;
+            }
+            existing.subtotal = existing.qty * existing.price;
+            return;
+          }
+          let cappedReason = null;
+          if (addQty > skuObj.quotaLeft) {
+            addQty = skuObj.quotaLeft;
+            cappedReason = `受月度限额截断(${skuObj.quotaLeft}箱)`;
+          }
+          if (addQty > skuObj.stock) {
+            addQty = skuObj.stock;
+            cappedReason = `受可用库存截断(${skuObj.stock}箱)`;
+          }
+          let giftTip = null;
+          if (skuObj.giftRule && addQty < skuObj.giftRule.threshold) {
+            const gap = skuObj.giftRule.threshold - addQty;
+            if (gap <= skuObj.giftRule.threshold * SETTINGS.GIFT_GAP_RATIO) {
+              giftTip = `再加 ${gap} 箱可享满${skuObj.giftRule.threshold}赠(${skuObj.giftRule.gift})`;
+            }
+          } else if (skuObj.giftRule && addQty >= skuObj.giftRule.threshold) {
+            giftTip = `已达满${skuObj.giftRule.threshold}赠(${skuObj.giftRule.gift})`;
+          }
+          items.unshift({
+            ...skuObj,
+            cycle: 14,
+            daysSince: 0,
+            history: [],
+            type: 'manual_add',
+            baseQty: addQty,
+            calib: 1.0,
+            calibN: 0,
+            boostApplied: 1,
+            qty: addQty,
+            subtotal: addQty * skuObj.price,
+            cycleStatus: '主动加品',
+            cappedReason,
+            giftTip
+          });
+        });
+      }
+
       // 预算截断（确定性按优先级保留，超预算逐项微调或截断）
       let budgetTrimmed = false;
       if (p.budget && p.budget > 0) {
@@ -972,6 +1162,21 @@
       if (onlyMatch) {
         next.only = [onlyMatch[1]];
         notes.push(`仅保留「${onlyMatch[1]}」品类`);
+      }
+
+      // 对话式加品（如：加5箱无糖乌龙茶 / 加上3箱鲜牛奶）
+      const addMatch = text.match(/(?:加上?|新增|补加)\s*(\d+)\s*箱?\s*([\u4e00-\u9fa5A-Za-z0-9]+)/);
+      if (addMatch) {
+        const addQty = Number(addMatch[1]);
+        const kw = addMatch[2];
+        const hit = findCatalogSku(kw);
+        if (hit) {
+          next.add = (next.add || []).filter(x => x.sku !== hit.id);
+          next.add.push({ sku: hit.id, name: hit.name, qty: addQty });
+          notes.push(`已从商品池匹配并加入「${hit.name}」× ${addQty} 箱`);
+        } else {
+          notes.push(`未在可售商品池找到「${kw}」，可点击右上角「+ 添加商品」检索或新增测试品`);
+        }
       }
 
       // 单品指定箱数
@@ -1073,12 +1278,12 @@
               <div style="font-size:11px;color:var(--muted);">${it.id} · ${it.category} · ${it.brand}</div>
             </td>
             <td>
-              ${it.type === 'similar' ? '<span class="tag tag-orange">相似客户新品</span>' : '<span class="tag tag-blue">高频复购</span>'}
+              ${it.type === 'manual_add' ? '<span class="tag tag-green">主动加品</span>' : it.type === 'similar' ? '<span class="tag tag-orange">相似客户新品</span>' : '<span class="tag tag-blue">高频复购</span>'}
               ${it.calib !== 1 ? `<div style="margin-top:3px;"><span class="tag tag-green">已校准 ×${it.calib}</span></div>` : ''}
             </td>
             <td>
-              <span class="tag ${it.cycleStatus === '该补货了' ? 'tag-red' : it.cycleStatus === '新品试订' ? 'tag-orange' : 'tag-gray'}">${it.cycleStatus}</span>
-              <div style="font-size:11px;color:var(--muted);margin-top:2px;">${it.type === 'similar' ? '试订上限 ' + SETTINGS.NEW_ITEM_MAX_QTY + '箱' : `距上次 ${it.daysSince}天 / 周期 ${it.cycle}天`}</div>
+              <span class="tag ${it.cycleStatus === '该补货了' ? 'tag-red' : it.cycleStatus === '新品试订' ? 'tag-orange' : it.cycleStatus === '主动加品' ? 'tag-green' : 'tag-gray'}">${it.cycleStatus}</span>
+              <div style="font-size:11px;color:var(--muted);margin-top:2px;">${it.type === 'manual_add' ? '来自可售商品池' : it.type === 'similar' ? '试订上限 ' + SETTINGS.NEW_ITEM_MAX_QTY + '箱' : `距上次 ${it.daysSince}天 / 周期 ${it.cycle}天`}</div>
             </td>
             <td>
               <div class="qty-ctrl">
@@ -1106,6 +1311,116 @@
       }
 
       renderFeedbackTable();
+      renderCatalog();
+    }
+
+    // ========= 商品池与加品交互 =========
+    function renderCatalog() {
+      document.getElementById('catCount').textContent = CATALOG.length;
+      const kw = (document.getElementById('catalogSearch')?.value || '').trim().toLowerCase();
+      const cat = document.getElementById('catalogCat')?.value || '';
+      const inOrderIds = new Set(lastItems.map(x => x.id));
+      const rows = CATALOG.filter(s => {
+        const hitKw = !kw || s.name.toLowerCase().includes(kw) || s.id.toLowerCase().includes(kw) || s.brand.toLowerCase().includes(kw);
+        const hitCat = !cat || s.category === cat;
+        return hitKw && hitCat;
+      });
+      const tbody = document.getElementById('catalogTableBody');
+      if (!tbody) return;
+      tbody.innerHTML = rows.map(s => `
+        <tr>
+          <td><div style="font-weight:700;">${s.name}</div><div style="font-size:11px;color:var(--muted);">${s.id}</div></td>
+          <td><span class="tag tag-gray">${s.category}</span> <span style="font-size:12px;color:var(--sub);margin-left:4px;">${s.brand}</span></td>
+          <td><strong>¥${s.price}</strong>/箱 <span style="font-size:11px;color:var(--muted);">(${s.spec || '标准箱规'})</span></td>
+          <td>限额余 ${s.quotaLeft}箱 · 库存 ${s.stock}箱</td>
+          <td>${s.giftRule ? `<span class="tag tag-orange">满${s.giftRule.threshold}赠(${s.giftRule.gift})</span>` : '<span style="color:var(--muted);font-size:12px;">无</span>'}</td>
+          <td style="white-space:nowrap;">
+            ${inOrderIds.has(s.id) ? '<span class="tag tag-green" style="margin-right:6px;">已在单中</span>' : ''}
+            <input type="number" min="1" value="5" id="cat_qty_${s.id}" style="width:52px;padding:3px 6px;border:1px solid #cbd5e1;border-radius:4px;font-size:12px;margin-right:4px;" />
+            <button class="btn btn-xs btn-primary" onclick="addSkuToOrder('${s.id}', Number(document.getElementById('cat_qty_${s.id}').value))">+ 加入订货单</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function openAddModal() {
+      document.getElementById('addModalSearch').value = '';
+      renderAddModalList();
+      document.getElementById('addModal').classList.add('open');
+    }
+    function closeAddModal() { document.getElementById('addModal').classList.remove('open'); }
+
+    function renderAddModalList() {
+      const kw = (document.getElementById('addModalSearch').value || '').trim().toLowerCase();
+      const inOrderIds = new Set(lastItems.map(x => x.id));
+      const rows = CATALOG.filter(s => !kw || s.name.toLowerCase().includes(kw) || s.brand.toLowerCase().includes(kw) || s.category.toLowerCase().includes(kw) || s.id.toLowerCase().includes(kw));
+      document.getElementById('addModalBody').innerHTML = rows.map(s => `
+        <tr>
+          <td><div style="font-weight:700;">${s.name}</div><div style="font-size:11px;color:var(--muted);">${s.id} · ${s.category} · ${s.brand}</div></td>
+          <td>¥${s.price}/箱</td>
+          <td style="font-size:11.5px;">限${s.quotaLeft} / 库${s.stock}</td>
+          <td><input type="number" min="1" value="5" id="modal_qty_${s.id}" style="width:52px;padding:3px 6px;border:1px solid #cbd5e1;border-radius:4px;font-size:12px;" /></td>
+          <td>
+            <button class="btn btn-xs ${inOrderIds.has(s.id) ? '' : 'btn-primary'}" onclick="addSkuToOrder('${s.id}', Number(document.getElementById('modal_qty_${s.id}').value));closeAddModal();">
+              ${inOrderIds.has(s.id) ? '更新箱数' : '+ 加入'}
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function addSkuToOrder(skuId, qty) {
+      const sku = CATALOG.find(x => x.id === skuId);
+      if (!sku) return;
+      const safeQty = Math.max(1, Number(qty) || 3);
+      activeParams.add = (activeParams.add || []).filter(x => x.sku !== sku.id);
+      activeParams.add.push({ sku: sku.id, name: sku.name, qty: safeQty });
+      // 如果之前在 exclude 里，加品时自动移出
+      if (activeParams.exclude) {
+        activeParams.exclude = activeParams.exclude.filter(x => !sku.name.includes(x));
+        if (!activeParams.exclude.length) delete activeParams.exclude;
+      }
+      recCounter += 1;
+      runEngine();
+      appendChat('ai', `已通过商品池将 <b>${sku.name}</b> × ${safeQty} 箱加入订货清单并触发确定性引擎重算。<div class="json-box">--params '${JSON.stringify(activeParams)}'</div>`);
+      showToast(`已加入 ${sku.name} × ${safeQty} 箱`);
+    }
+
+    function openNewSkuModal() { document.getElementById('newSkuModal').classList.add('open'); }
+    function closeNewSkuModal() { document.getElementById('newSkuModal').classList.remove('open'); }
+
+    function submitNewSku() {
+      const name = document.getElementById('ns_name').value.trim();
+      const brand = document.getElementById('ns_brand').value.trim();
+      const category = document.getElementById('ns_cat').value;
+      const spec = document.getElementById('ns_spec').value.trim() || '标准箱规';
+      const price = Number(document.getElementById('ns_price').value);
+      const quotaLeft = Number(document.getElementById('ns_quota').value) || 20;
+      const stock = Number(document.getElementById('ns_stock').value) || 100;
+      const giftThr = Number(document.getElementById('ns_gift').value);
+
+      if (!name || !brand || !price || price <= 0) {
+        showToast('请完整填写商品名称、品牌与有效单价');
+        return;
+      }
+      const newId = `SKU-${5000 + CATALOG.length}`;
+      CATALOG.unshift({
+        id: newId,
+        name,
+        category,
+        brand,
+        spec,
+        price,
+        quotaLeft,
+        stock,
+        giftRule: giftThr > 0 ? { threshold: giftThr, gift: '同品1箱' } : null
+      });
+      closeNewSkuModal();
+      document.getElementById('ns_name').value = '';
+      document.getElementById('ns_brand').value = '';
+      document.getElementById('ns_gift').value = '';
+      renderCatalog();
+      showToast(`✅ 新商品「${name}」(${newId}) 已入池，可直接搜索或对话加品！`);
     }
 
     function renderFeedbackTable() {
@@ -1243,7 +1558,9 @@
       if (!it) return;
       document.getElementById('explainTitle').textContent = `🔍 推荐依据解释 · ${it.name}`;
       document.getElementById('explainBody').innerHTML = `
-        <p>${it.type === 'similar'
+        <p>${it.type === 'manual_add'
+          ? `该商品为您通过<b>对话指令或全仓可售商品池主动加入</b>（写入 <code>--params.add</code>），已自动完成月度限额、仓库库存与搭赠凑单校验。`
+          : it.type === 'similar'
           ? `该商品为<b>相似客户协同过滤新品</b>：${it.simReason}，受新品试订上限（${SETTINGS.NEW_ITEM_MAX_QTY} 箱）约束。`
           : `该商品为您门店的高频复购品，平均订货周期 <b>${it.cycle} 天</b>，距上次订货已过 <b>${it.daysSince} 天</b>（阈值 ${SETTINGS.DUE_THRESHOLD}），判定为 <b>${it.cycleStatus}</b>。`
         }</p>
