@@ -1,0 +1,84 @@
+# Supply Chain & AI Product Portfolio
+
+> **B端供应链数字化（OMS / WMS / TMS / 结算）× AI Agent 应用落地 · 个人产品方法论与脱敏架构作品集**
+
+欢迎来到我的个人产品作品集仓库。本仓库沉淀了我 4 年+ 在**快消新零售多级仓配供应链**与 **企业级 B 端中台 / AI 应用** 领域的产品架构思考、核心业务建模（状态机、风控规则、业财集成）以及可交互原型设计。
+
+---
+
+## 全链路供应链数字化架构全景
+
+```mermaid
+flowchart LR
+    subgraph Demand["需求与订单域 (OMS)"]
+        O1["B端现货订货 / 预订单"] --> O2["按仓拆单与两级审核"]
+        O2 --> O3["额度冻结 / 限额拦截"]
+    end
+
+    subgraph Warehouse["仓储与履约域 (WMS)"]
+        W1["智能采购建议 & 集采/地采建PO"] --> W2["多批次部分签收"]
+        W2 --> W3["散货/整箱组波 · 摘果/播种分拣"]
+        W3 --> W4["跨法人自动建价两步法调拨"]
+        W2 -.-> W5["暗盘/明盘 + 动态抽盘 Agent"]
+    end
+
+    subgraph Transport["物流与配送域 (TMS)"]
+        T1["OA 承运商与运价规则审批"] --> T2["同仓拼车派单 & 自动计费"]
+        T2 --> T3["司机端水印打卡 / 500m围栏"]
+        T3 --> T4["第三方签收回传 / 外部平台OCR"]
+    end
+
+    subgraph Platform["中台底座 & AI 赋能"]
+        P1["多组织 / 多租户 RBAC 权限"]
+        P2["ERP 业财一体化过账与内控"]
+        P3["Text-to-API AI 运营助理 & 指标看板"]
+    end
+
+    Demand --> Warehouse --> Transport
+    Warehouse -.-> Platform
+    Demand -.-> Platform
+    Transport -.-> Platform
+```
+
+---
+
+## 仓库内容导航
+
+### 1. AI × 仓储风控创新（核心案例 + 可交互原型）
+- **[动态抽盘 Agent（Dynamic Cycle Count Agent）](./01-wms-cycle-count-agent/README.md)**
+  - 聚焦短保快消品“月末停工全盘成本高、损耗发现滞后、静态照片易作弊”三大痛点；
+  - 完整阐述 **5 策略 SKU 级召回 + 四步仲裁管道 + 不断流快照冲销公式（$S_{adj} = S_0 + \Delta$）+ 防伪水印视频复核** 设计；
+  - **可交互前端 Demo**：[`01-wms-cycle-count-agent/demo`](./01-wms-cycle-count-agent/demo/)（React + Vite，[👉 在线预览 GitHub Pages](https://sauliusaugustat155-hue.github.io/supply-chain-pm-portfolio/)）。
+
+### 2. 供应链核心业务蓝图（OMS / WMS / TMS / 权限）
+| 模块 | 文档链接 | 核心设计亮点 |
+| :--- | :--- | :--- |
+| **WMS 仓储与调拨** | [wms-picking-and-transfer.md](./02-supply-chain-blueprints/wms-picking-and-transfer.md) | 集采/地采采购路由、摘果 vs 播种分拣模型、跨法人自动建价两步法、审批与过账合并重构 |
+| **TMS 物流配送** | [tms-dispatch-and-billing.md](./02-supply-chain-blueprints/tms-dispatch-and-billing.md) | 六节点状态机、按公里/按趟运价引擎、同仓拼车计费、外部平台截图 OCR 兜底、地理围栏防作弊 |
+| **OMS 订单与风控** | [oms-order-and-credit.md](./02-supply-chain-blueprints/oms-order-and-credit.md) | 现货/预订单双模式状态机、批发额度“冻结→扣减→解冻→回账冲抵”、限额返还幂等、业财审计控制点 |
+| **多组织与多租户权限** | [multi-tenant-rbac.md](./02-supply-chain-blueprints/multi-tenant-rbac.md) | 从“单仓授权”演进至“分公司聚合授权（与仓级取并集）”、平台-租户-项目三级隔离模型 |
+
+### 3. AI 产品工程化实践
+- **[LLM + Function Calling（Text-to-API）架构设计](./03-ai-product-engineering/text-to-api-architecture.md)**：为什么选 Text-to-API 而不是直接 Text-to-SQL？如何把权限拦截锁死在网关层而非交给大模型？
+- **[标准 Tool Schema 规范示例](./03-ai-product-engineering/tool-schema-examples.json)**：销售、库存补货、财务对账三大域脱敏工具函数声明。
+- **[可运行前后端参考实现（脱敏 Mock）](./03-ai-product-engineering/demo-reference/README.md)**：Express + SQLite 网关鉴权 Mock 服务 + React 多模态悬浮对话组件（KPI / 折线图 / 表格一键导出 CSV）。
+
+---
+
+## 核心产品方法论
+
+1. **分期交付与边界克制**：复杂 B 端系统一期先做“只读查询 + 权限 + 基础主数据”最小闭环快速上线验证，二期再叠加写操作与自动化过账，严格区分“本期必做”与“本期不做”。
+2. **业财强一致与幂等防呆**：所有涉及财务/ERP 过账的接口必须设计唯一防重码、失败保持原状态、逆向操作走负数冲销而非物理删除。
+3. **AI 落地的工程化务实观**：AI Agent 只做“建议生成、特征排序、可解释归因”，高风险决策权（下发、调账、权限校验）必须由确定性规则或人工兜底。
+
+---
+
+## 联系方式
+
+- **Name**：吴鑫宇（供应链数字化 / AI 产品经理）
+- **Focus**：OMS · WMS · TMS · 供应链结算 · AI Agent 应用
+- **Email**：`[可按需填写或留空]`
+
+---
+
+> **合规与脱敏声明**：本仓库所有文档、架构图、规则模型及后续演示数据均为个人通用 B 端产品方法论沉淀与虚构 Mock 示例，已彻底脱敏，不涉及任何真实企业的商业机密、内部代码、真实客户或生产数据。

@@ -1,0 +1,87 @@
+{
+  "version": "2.0",
+  "description": "脱敏版 B2B 供应链 AI 运营助理 Function Calling 工具声明示例（鉴权字段由网关层强制注入，禁止暴露给 LLM）",
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "query_sales_data",
+        "description": "查询指定时间范围内的销售额、毛利率、同环比趋势及商品销售排行。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "time_range": {
+              "type": "string",
+              "enum": ["today", "yesterday", "last_3_days", "last_7_days", "this_month", "last_month"],
+              "description": "查询时间范围"
+            },
+            "metric": {
+              "type": "string",
+              "enum": ["total_revenue", "gross_margin", "product_sales_ranking", "sales_trend"],
+              "description": "核心查询指标维度"
+            },
+            "location_keyword": {
+              "type": "string",
+              "description": "可选：门店、仓点或设备的口语化名称关键词，由后端进行别名映射"
+            }
+          },
+          "required": ["time_range", "metric"]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "query_replenishment_cycle",
+        "description": "查询仓库或门店的缺货预警、低库存清单、补货周期及待补货建议。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "inventory_status": {
+              "type": "string",
+              "enum": ["low_stock", "out_of_stock", "slow_moving", "expiring_soon"],
+              "description": "库存异常状态筛选"
+            },
+            "stockout_rate_threshold": {
+              "type": "number",
+              "description": "可选：缺货率预警阈值（0~1之间，例如 0.3 代表 30%）"
+            },
+            "location_keyword": {
+              "type": "string",
+              "description": "可选：仓库或门店名称关键词"
+            }
+          },
+          "required": ["inventory_status"]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "query_financial_settlement",
+        "description": "查询指定周期的结算账单汇总、支付渠道回款及履约对账异常记录。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "time_range": {
+              "type": "string",
+              "enum": ["this_week", "last_week", "this_month", "last_month"],
+              "description": "账单统计周期"
+            },
+            "statement_type": {
+              "type": "string",
+              "enum": ["settlement_bill", "reconciliation_error", "refund_records"],
+              "description": "单据类型：结算账单 / 对账异常 / 退款记录"
+            },
+            "payment_channel": {
+              "type": "string",
+              "enum": ["all", "alipay", "wechat", "bank_aggregate"],
+              "description": "可选：支付渠道筛选"
+            }
+          },
+          "required": ["time_range", "statement_type"]
+        }
+      }
+    }
+  ]
+}

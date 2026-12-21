@@ -1,0 +1,16 @@
+{
+  "name": "text-to-api-assistant-mock-server",
+  "version": "1.0.0",
+  "description": "Sanitized mock backend for Text-to-API supply chain AI assistant demo",
+  "main": "index.js",
+  "scripts": {
+    "init-db": "node init_db.js",
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "body-parser": "^1.20.2",
+    "cors": "^2.8.5",
+    "express": "^4.19.2",
+    "sqlite3": "^5.1.7"
+  }
+}
