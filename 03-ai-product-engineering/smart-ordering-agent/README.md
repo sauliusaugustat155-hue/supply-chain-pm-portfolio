@@ -1,6 +1,7 @@
 # 智能订货推荐 Agent（Smart Ordering Agent）
 
 > **在线可交互 Demo**：[https://sauliusaugustat155-hue.github.io/supply-chain-pm-portfolio/smart-ordering/](https://sauliusaugustat155-hue.github.io/supply-chain-pm-portfolio/smart-ordering/)  
+> **完整 PRD 与流式协议文档**：[PRD_Smart_Ordering_Agent.md](./PRD_Smart_Ordering_Agent.md)（含推荐策略数学模型、SSE 流式事件协议、异常兜底、离线回测与埋点规范）  
 > **核心理念**：大模型负责**自然语言意图理解与约束转译**，确定性引擎负责**补货周期预测、金额/限额/库存算账与反馈校准**，彻底消除供应链订货场景的算术幻觉。
 
 ---

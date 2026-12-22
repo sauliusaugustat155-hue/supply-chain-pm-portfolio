@@ -52,6 +52,7 @@ flowchart LR
 - **[智能订货推荐 Agent（Smart Ordering Copilot）](./03-ai-product-engineering/smart-ordering-agent/README.md)**
   - 从 `Skill + CLI 引擎` 演进为“对话约束转译 + 确定性引擎算账”的独立 Copilot 双栏 Agent，彻底消除金额/限额算术幻觉；
   - 支持十维 `--params` 自然语言约束解析、指数衰减周期预测、收缩式反馈校准、搭赠凑单提示与 `--as-of` 历史回测；
+  - **完整 PRD 与策略文档**：[`PRD_Smart_Ordering_Agent.md`](./03-ai-product-engineering/smart-ordering-agent/PRD_Smart_Ordering_Agent.md)（含推荐数学模型、SSE 流式对话与双栏联动协议、异常兜底与离线回测）；
   - **可交互前端 Demo**：[`03-ai-product-engineering/smart-ordering-agent/demo`](./03-ai-product-engineering/smart-ordering-agent/demo/index.html)（零依赖单页应用，[👉 在线预览](https://sauliusaugustat155-hue.github.io/supply-chain-pm-portfolio/smart-ordering/)）。
 
 ### 2. 供应链核心业务蓝图（OMS / WMS / TMS / 权限）
