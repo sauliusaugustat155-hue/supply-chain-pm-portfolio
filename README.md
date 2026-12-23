@@ -44,24 +44,24 @@ flowchart LR
 
 ## 仓库内容导航
 
-### 1. AI × 供应链独立 Agent 案例（含在线可交互原型）
-- **[动态抽盘 Agent（Dynamic Cycle Count Agent）](./01-wms-cycle-count-agent/README.md)**
+### 1. 供应链核心业务蓝图（OMS / WMS / TMS / 权限）
+| 模块 | 文档链接 | 核心设计亮点 |
+| :--- | :--- | :--- |
+| **WMS 仓储与盘点风控** | [wms-picking-and-transfer.md](./01-supply-chain-blueprints/wms-picking-and-transfer.md) | 集采/地采采购路由、摘果 vs 播种、跨法人自动建价两步法、审批过账合并、两阶段暗盘明盘与异常中台 |
+| **TMS 物流配送** | [tms-dispatch-and-billing.md](./01-supply-chain-blueprints/tms-dispatch-and-billing.md) | 六节点状态机、按公里/按趟运价引擎、同仓拼车计费、外部平台截图 OCR 兜底、地理围栏防作弊 |
+| **OMS 订单与风控** | [oms-order-and-credit.md](./01-supply-chain-blueprints/oms-order-and-credit.md) | 现货/预订单双模式状态机、批发额度“冻结→扣减→解冻→回账冲抵”、限额返还幂等、业财审计控制点 |
+| **多组织与多租户权限** | [multi-tenant-rbac.md](./01-supply-chain-blueprints/multi-tenant-rbac.md) | 从“单仓授权”演进至“分公司聚合授权（与仓级取并集）”、平台-租户-项目三级隔离模型 |
+
+### 2. AI × 供应链独立 Agent 案例（含在线可交互原型）
+- **[动态抽盘 Agent（Dynamic Cycle Count Agent）](./02-wms-cycle-count-agent/README.md)**
   - 聚焦短保快消品“月末停工全盘成本高、损耗发现滞后、静态照片易作弊”三大痛点；
   - 完整阐述 **5 策略 SKU 级召回 + 四步仲裁管道 + 不断流快照冲销公式（$S_{adj} = S_0 + \Delta$）+ 防伪水印视频复核** 设计；
-  - **可交互前端 Demo**：[`01-wms-cycle-count-agent/demo`](./01-wms-cycle-count-agent/demo/)（React + Vite，[👉 在线预览](https://sauliusaugustat155-hue.github.io/supply-chain-pm-portfolio/)）。
+  - **可交互前端 Demo**：[`02-wms-cycle-count-agent/demo`](./02-wms-cycle-count-agent/demo/)（React + Vite，[👉 在线预览](https://sauliusaugustat155-hue.github.io/supply-chain-pm-portfolio/)）。
 - **[智能订货推荐 Agent（Smart Ordering Copilot）](./03-ai-product-engineering/smart-ordering-agent/README.md)**
   - 从 `Skill + CLI 引擎` 演进为“对话约束转译 + 确定性引擎算账”的独立 Copilot 双栏 Agent，彻底消除金额/限额算术幻觉；
   - 支持十维 `--params` 自然语言约束解析、指数衰减周期预测、收缩式反馈校准、搭赠凑单提示与 `--as-of` 历史回测；
   - **完整 PRD 与策略文档**：[`PRD_Smart_Ordering_Agent.md`](./03-ai-product-engineering/smart-ordering-agent/PRD_Smart_Ordering_Agent.md)（含推荐数学模型、SSE 流式对话与双栏联动协议、异常兜底与离线回测）；
   - **可交互前端 Demo**：[`03-ai-product-engineering/smart-ordering-agent/demo`](./03-ai-product-engineering/smart-ordering-agent/demo/index.html)（零依赖单页应用，[👉 在线预览](https://sauliusaugustat155-hue.github.io/supply-chain-pm-portfolio/smart-ordering/)）。
-
-### 2. 供应链核心业务蓝图（OMS / WMS / TMS / 权限）
-| 模块 | 文档链接 | 核心设计亮点 |
-| :--- | :--- | :--- |
-| **WMS 仓储与调拨** | [wms-picking-and-transfer.md](./02-supply-chain-blueprints/wms-picking-and-transfer.md) | 集采/地采采购路由、摘果 vs 播种分拣模型、跨法人自动建价两步法、审批与过账合并重构 |
-| **TMS 物流配送** | [tms-dispatch-and-billing.md](./02-supply-chain-blueprints/tms-dispatch-and-billing.md) | 六节点状态机、按公里/按趟运价引擎、同仓拼车计费、外部平台截图 OCR 兜底、地理围栏防作弊 |
-| **OMS 订单与风控** | [oms-order-and-credit.md](./02-supply-chain-blueprints/oms-order-and-credit.md) | 现货/预订单双模式状态机、批发额度“冻结→扣减→解冻→回账冲抵”、限额返还幂等、业财审计控制点 |
-| **多组织与多租户权限** | [multi-tenant-rbac.md](./02-supply-chain-blueprints/multi-tenant-rbac.md) | 从“单仓授权”演进至“分公司聚合授权（与仓级取并集）”、平台-租户-项目三级隔离模型 |
 
 ### 3. AI 产品工程化实践
 - **[LLM + Function Calling（Text-to-API）架构设计](./03-ai-product-engineering/text-to-api-architecture.md)**：为什么选 Text-to-API 而不是直接 Text-to-SQL？如何把权限拦截锁死在网关层而非交给大模型？
