@@ -82,7 +82,7 @@ flowchart LR
 
 - **Name**：吴鑫宇（供应链数字化 / AI 产品经理）
 - **Focus**：OMS · WMS · TMS · 供应链结算 · AI Agent 应用
-- **Email**：`[可按需填写或留空]`
+- **Email**：`997973127@qq.com`
 
 ---
 
