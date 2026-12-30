@@ -53,6 +53,11 @@ flowchart LR
 | **多组织与多租户权限** | [multi-tenant-rbac.md](./01-supply-chain-blueprints/multi-tenant-rbac.md)               | 从“单仓授权”演进至“分公司聚合授权（与仓级取并集）”、平台-租户-项目三级隔离模型                |
 
 ### 2. AI × 供应链独立 Agent 案例（含在线可交互原型）
+- **[仓库采购订单推荐 Agent（Procurement Recommendation Agent）](./03-ai-product-engineering/procurement-recommend-agent/README.md)**
+  - 基于 **Deterministic Core + Agentic Shell** 架构重构黑盒采购脚本，严格做到“只推草稿、不越权直下 ERP”；
+  - 完整阐述 **6-Stage Pipeline**（前置熔断留痕 → 剔除断货日与脉冲平滑吞吐量测算 → 地采/集采寻源合单 → 受效期红线约束的搭赠凑阶梯 → MOQ/整车 FTL 拼单与蓄水池仲裁 → Why/Why-Not 根因问答与采纳率反哺）及双重 Guardrails 与双轨评测设计；
+  - **完整产品方案与 PRD**：[`PRD_Procurement_Recommend_Agent.md`](./03-ai-product-engineering/procurement-recommend-agent/PRD_Procurement_Recommend_Agent.md)；
+  - **可交互前端 Demo**：[`03-ai-product-engineering/procurement-recommend-agent/demo/index.html`](./03-ai-product-engineering/procurement-recommend-agent/demo/index.html)（零依赖单页应用，[👉 在线预览](https://sauliusaugustat155-hue.github.io/supply-chain-pm-portfolio/procurement-recommend/)）。
 - **[动态抽盘 Agent（Dynamic Cycle Count Agent）](./02-wms-cycle-count-agent/README.md)**
   - 聚焦短保快消品“月末停工全盘成本高、损耗发现滞后、静态照片易作弊”三大痛点；
   - 完整阐述 **5 策略 SKU 级召回 + 四步仲裁管道 + 不断流快照冲销公式（$S_{adj} = S_0 + \Delta$）+ 防伪水印视频复核** 设计；

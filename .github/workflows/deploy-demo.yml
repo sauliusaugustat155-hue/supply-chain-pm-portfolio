@@ -34,10 +34,12 @@ jobs:
         run: |
           npm ci
           npm run build
-      - name: Bundle Smart Ordering Agent Demo
+      - name: Bundle Smart Ordering & Procurement Agent Demos
         run: |
           mkdir -p 02-wms-cycle-count-agent/demo/dist/smart-ordering
           cp 03-ai-product-engineering/smart-ordering-agent/demo/index.html 02-wms-cycle-count-agent/demo/dist/smart-ordering/index.html
+          mkdir -p 02-wms-cycle-count-agent/demo/dist/procurement-recommend
+          cp 03-ai-product-engineering/procurement-recommend-agent/demo/index.html 02-wms-cycle-count-agent/demo/dist/procurement-recommend/index.html
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
